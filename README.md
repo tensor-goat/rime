@@ -1,6 +1,6 @@
 # Rime
 
-Sparse time-indexed event storage. Thin crystalline structure on a slot axis.
+Sparse time-indexed event storage.
 
 NumPy backend. Events compile from an append-friendly format into a compressed columnar layout optimized for range queries, tag filtering, and other downstream extraction.
 

@@ -260,10 +260,184 @@ Slot reconstruction within a range uses `np.repeat` on the active counts from `i
 | `drop_shard()` | O(1) | Dict pop |
 | `compact([...])` | O(n) | Merge + recompile |
 
+## Running example
+
+```bash
+python sparse_event_tensor.py 
+
+Ingesting 3 days of synthetic telemetry...
+Compiling shards...
+SparseTensor
+  shard_width:  86400
+  shards:       3 ([0, 1, 2])
+  cat_channels: ['status', 'sensor']
+  num_channels: ['temperature', 'pressure']
+  total events: 51840
+  vocab:        6 tokens
+  shard 0: 17280 events, nnz_cat=34560, nnz_num=34560
+  shard 1: 17280 events, nnz_cat=34560, nnz_num=34560
+  shard 2: 17280 events, nnz_cat=34560, nnz_num=34560
+
+Query: All FAIL events from sensorA across 3 days
+Returned 0 events
+
+Extracting raw tensors for entire range...
+Tensor shapes:
+  cat_slots: (103680,)
+  cat_vals : (103680,)
+  num_vals : (103680,)
+
+Rolling up shard 0 to hourly buckets...
+After rollup:
+SparseTensor
+  shard_width:  86400
+  shards:       3 ([0, 1, 2])
+  cat_channels: ['status', 'sensor']
+  num_channels: ['temperature', 'pressure']
+  total events: 34584
+  vocab:        6 tokens
+  shard 0: 24 events, nnz_cat=48, nnz_num=48
+  shard 1: 17280 events, nnz_cat=34560, nnz_num=34560
+  shard 2: 17280 events, nnz_cat=34560, nnz_num=34560
+
+Saving compressed snapshot...
+Loading snapshot...
+Loaded:
+SparseTensor
+  shard_width:  86400
+  shards:       3 ([0, 1, 2])
+  cat_channels: ['status', 'sensor']
+  num_channels: ['temperature', 'pressure']
+  total events: 34584
+  vocab:        6 tokens
+  shard 0: 24 events, nnz_cat=48, nnz_num=48
+  shard 1: 17280 events, nnz_cat=34560, nnz_num=34560
+  shard 2: 17280 events, nnz_cat=34560, nnz_num=34560
+
+Compacting shards 1 and 2...
+After compaction:
+SparseTensor
+  shard_width:  86400
+  shards:       2 ([0, 1])
+  cat_channels: ['status', 'sensor']
+  num_channels: ['temperature', 'pressure']
+  total events: 34584
+  vocab:        6 tokens
+  shard 0: 24 events, nnz_cat=48, nnz_num=48
+  shard 1: 34560 events, nnz_cat=69120, nnz_num=69120
+
+Applying retention: keep last 1 day only...
+After retention:
+SparseTensor
+  shard_width:  86400
+  shards:       1 ([1])
+  cat_channels: ['status', 'sensor']
+  num_channels: ['temperature', 'pressure']
+  total events: 34560
+  vocab:        6 tokens
+  shard 1: 34560 events, nnz_cat=69120, nnz_num=69120
+
+Exporting JSON snapshot...
+Exported:
+  events: 34560
+  density: 0.2
+=== Demo Complete ===
+```
+
 ## Running tests
 
 ```bash
-python test_sparse_tensor.py -v
+test_sparse.py 
+test_contains (__main__.TestAggregation.test_contains) ... ok
+test_count_cross_shard (__main__.TestAggregation.test_count_cross_shard) ... ok
+test_count_in_range (__main__.TestAggregation.test_count_in_range) ... ok
+test_density (__main__.TestAggregation.test_density) ... ok
+test_len (__main__.TestAggregation.test_len) ... ok
+test_built_on_compile (__main__.TestBloomFilter.test_built_on_compile) ... ok
+test_negative (__main__.TestBloomFilter.test_negative) ... ok
+test_no_false_negatives (__main__.TestBloomFilter.test_no_false_negatives) ... ok
+test_positive (__main__.TestBloomFilter.test_positive) ... ok
+test_saved_with_shard (__main__.TestBloomFilter.test_saved_with_shard) ... ok
+test_serialization (__main__.TestBloomFilter.test_serialization) ... ok
+test_skips_shards_in_where (__main__.TestBloomFilter.test_skips_shards_in_where) ... ok
+test_standalone (__main__.TestBloomFilter.test_standalone) ... ok
+test_compressed_save_load (__main__.TestColumnCompression.test_compressed_save_load) ... ok
+test_compressed_smaller (__main__.TestColumnCompression.test_compressed_smaller) ... ok
+test_delta_empty (__main__.TestColumnCompression.test_delta_empty) ... ok
+test_delta_roundtrip (__main__.TestColumnCompression.test_delta_roundtrip) ... ok
+test_delta_single (__main__.TestColumnCompression.test_delta_single) ... ok
+test_rle_compression_ratio (__main__.TestColumnCompression.test_rle_compression_ratio) ... ok
+test_rle_empty (__main__.TestColumnCompression.test_rle_empty) ... ok
+test_rle_roundtrip (__main__.TestColumnCompression.test_rle_roundtrip) ... ok
+test_rle_single (__main__.TestColumnCompression.test_rle_single) ... ok
+test_empty_list (__main__.TestCompaction.test_empty_list) ... ok
+test_merges_shards (__main__.TestCompaction.test_merges_shards) ... ok
+test_nonexistent_shard (__main__.TestCompaction.test_nonexistent_shard) ... ok
+test_preserves_data (__main__.TestCompaction.test_preserves_data) ... ok
+test_single_shard_noop (__main__.TestCompaction.test_single_shard_noop) ... ok
+test_updates_bloom (__main__.TestCompaction.test_updates_bloom) ... ok
+test_updates_tag_index (__main__.TestCompaction.test_updates_tag_index) ... ok
+test_auto_compile_on_query (__main__.TestCoreInsertQuery.test_auto_compile_on_query) ... ok
+test_events_sorted_by_slot (__main__.TestCoreInsertQuery.test_events_sorted_by_slot) ... ok
+test_insert_after_compile_marks_dirty (__main__.TestCoreInsertQuery.test_insert_after_compile_marks_dirty) ... ok
+test_insert_and_query_single (__main__.TestCoreInsertQuery.test_insert_and_query_single) ... ok
+test_insert_cat_only (__main__.TestCoreInsertQuery.test_insert_cat_only) ... ok
+test_insert_negative_slot (__main__.TestCoreInsertQuery.test_insert_negative_slot) ... ok
+test_insert_num_only (__main__.TestCoreInsertQuery.test_insert_num_only) ... ok
+test_insert_partial_channels (__main__.TestCoreInsertQuery.test_insert_partial_channels) ... ok
+test_insert_unknown_channel (__main__.TestCoreInsertQuery.test_insert_unknown_channel) ... ok
+test_insert_unknown_token (__main__.TestCoreInsertQuery.test_insert_unknown_token) ... ok
+test_query_cross_shard (__main__.TestCoreInsertQuery.test_query_cross_shard) ... ok
+test_query_decode_false (__main__.TestCoreInsertQuery.test_query_decode_false) ... ok
+test_query_empty_range (__main__.TestCoreInsertQuery.test_query_empty_range) ... ok
+test_query_includes_token_ids (__main__.TestCoreInsertQuery.test_query_includes_token_ids) ... ok
+test_query_range_day1 (__main__.TestCoreInsertQuery.test_query_range_day1) ... ok
+test_query_slot_raw (__main__.TestCoreInsertQuery.test_query_slot_raw) ... ok
+test_query_tensors (__main__.TestCoreInsertQuery.test_query_tensors) ... ok
+test_query_tensors_cross_shard (__main__.TestCoreInsertQuery.test_query_tensors_cross_shard) ... ok
+test_empty_tensor (__main__.TestEdgeCases.test_empty_tensor) ... ok
+test_many_channels_same_slot (__main__.TestEdgeCases.test_many_channels_same_slot) ... ok
+test_shard_boundary (__main__.TestEdgeCases.test_shard_boundary) ... ok
+test_all_events (__main__.TestExportJSON.test_all_events) ... ok
+test_meta_fields (__main__.TestExportJSON.test_meta_fields) ... ok
+test_timestamps (__main__.TestExportJSON.test_timestamps) ... ok
+test_drop_before (__main__.TestRetention.test_drop_before) ... ok
+test_drop_shard (__main__.TestRetention.test_drop_shard) ... ok
+test_retention_by_age (__main__.TestRetention.test_retention_by_age) ... ok
+test_retention_no_shards (__main__.TestRetention.test_retention_no_shards) ... ok
+test_rollup_categorical_mode (__main__.TestRollup.test_rollup_categorical_mode) ... ok
+test_rollup_missing_shard (__main__.TestRollup.test_rollup_missing_shard) ... ok
+test_rollup_numeric_mean (__main__.TestRollup.test_rollup_numeric_mean) ... ok
+test_rollup_reduces_slots (__main__.TestRollup.test_rollup_reduces_slots) ... ok
+test_creates_directory (__main__.TestSaveLoad.test_creates_directory) ... ok
+test_insert_after_load (__main__.TestSaveLoad.test_insert_after_load) ... ok
+test_meta_json (__main__.TestSaveLoad.test_meta_json) ... ok
+test_roundtrip (__main__.TestSaveLoad.test_roundtrip) ... ok
+test_auto_shard_creation (__main__.TestSharding.test_auto_shard_creation) ... ok
+test_shard_isolation (__main__.TestSharding.test_shard_isolation) ... ok
+test_shard_routing (__main__.TestSharding.test_shard_routing) ... ok
+test_where_multi_tag (__main__.TestTagIndex.test_where_multi_tag) ... ok
+test_where_narrows_to_range (__main__.TestTagIndex.test_where_narrows_to_range) ... ok
+test_where_no_match (__main__.TestTagIndex.test_where_no_match) ... ok
+test_where_single_tag (__main__.TestTagIndex.test_where_single_tag) ... ok
+test_decode_unknown (__main__.TestTokenizer.test_decode_unknown) ... ok
+test_encode_decode_roundtrip (__main__.TestTokenizer.test_encode_decode_roundtrip) ... ok
+test_encode_unknown (__main__.TestTokenizer.test_encode_unknown) ... ok
+test_longest_match_first (__main__.TestTokenizer.test_longest_match_first) ... ok
+test_pattern_invalidated (__main__.TestTokenizer.test_pattern_invalidated) ... ok
+test_register_auto_id (__main__.TestTokenizer.test_register_auto_id) ... ok
+test_register_duplicate_idempotent (__main__.TestTokenizer.test_register_duplicate_idempotent) ... ok
+test_register_explicit_id (__main__.TestTokenizer.test_register_explicit_id) ... ok
+test_register_id_conflict (__main__.TestTokenizer.test_register_id_conflict) ... ok
+test_register_many (__main__.TestTokenizer.test_register_many) ... ok
+test_recovery (__main__.TestWAL.test_recovery) ... ok
+test_wal_truncated_on_compile (__main__.TestWAL.test_wal_truncated_on_compile) ... ok
+test_wal_writes_and_replays (__main__.TestWAL.test_wal_writes_and_replays) ... ok
+
+----------------------------------------------------------------------
+Ran 85 tests in 0.549s
+
+OK
 ```
 
 ## Dependencies
